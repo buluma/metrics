@@ -18,40 +18,51 @@ export default async function({login, q, imports, data, account}, {enabled = fal
     const page = await browser.newPage()
     console.debug(`metrics/compute/${login}/plugins > 16personalities > loading ${url}`)
     await page.goto(url, {waitUntil: imports.puppeteer.events})
+    //Profile page is rendered client-side
+    await page.waitForSelector(".sp-typeheader .code")
+    await page.waitForSelector(".traitbox")
 
     //Fetch raw data
-    const raw = await page.evaluate(() => ({
-      color: getComputedStyle(document.querySelector(".card__bg")).backgroundColor, //eslint-disable-line no-undef
-      type: document.querySelector(".type__code").innerText,
-      personality: [...document.querySelectorAll(".personality-cards .sp-personality-card")].map(card => ({
-        category: card.querySelector(".card__title").innerText,
-        value: card.querySelector(".card__subtitle").innerText,
-        image: card.querySelector(".card__image").src,
-        text: card.querySelector(".card__text").innerText,
-      })),
-      traits: [...document.querySelectorAll("#traits .card__body")].map(card => ({
-        category: card.querySelector(".card__title").innerText,
-        value: card.querySelector(".card__subtitle").innerText,
-        score: card.querySelector(".center__num").innerText,
-        text: card.querySelector("p").innerText,
-      })),
-    }))
+    const raw = await page.evaluate(() => {
+      const header = document.querySelector(".sp-typeheader")
+      const type = header.querySelector(".code").innerText
+      return {
+        color: getComputedStyle(header.querySelector(".code")).color, //eslint-disable-line no-undef
+        type,
+        personality: [{
+          category: "Personality",
+          value: header.querySelector("h1 > span:nth-child(2)").innerText,
+          image: header.querySelector("img")?.src ?? null,
+          //Introduction paragraph mentions the type code (the first paragraph is a quote)
+          text: [...document.querySelectorAll("#intro p")].map(p => p.innerText).find(text => text.includes(type.split("-")[0])) ?? "",
+        }],
+        traits: [...document.querySelectorAll(".traitbox")].map(box => ({
+          category: box.querySelector(".traitbox__label").innerText,
+          value: box.querySelector(".traitbox__value").innerText,
+          text: box.querySelector("[id^='trait-desc'] p")?.innerText ?? "",
+        })),
+      }
+    })
 
     //Format data
     const {color} = raw
-    const type = raw.type.replace("(", "").replace(")", "").trim()
+    const type = raw.type.trim()
     const personality = await Promise.all(raw.personality.map(async ({category, value, image, text}) => ({
       category,
-      value: value.replace(`(${type})`, "").trim(),
+      value: value.trim(),
       image: await imports.imgb64(image),
-      text: text.replace(`${category}\n${value}\n`, "").trim(),
+      text: text.trim(),
     })))
-    const traits = raw.traits.map(({category, value, score, text}) => ({
-      category,
-      value: `${value[0]}${value.substring(1).toLocaleLowerCase()}`,
-      score: scores ? Number(score.replace("%", "")) / 100 : NaN,
-      text: text.split(".").slice(1).join("."),
-    }))
+    const traits = raw.traits.map(({category, value, text}) => {
+      //Trait value is formatted as "<score>% <value>"
+      const {score, label} = value.trim().match(/^(?<score>\d+)%\s*(?<label>.+)$/)?.groups ?? {score: NaN, label: value.trim()}
+      return {
+        category: category.replace(":", "").trim(),
+        value: `${label[0]}${label.substring(1).toLocaleLowerCase()}`,
+        score: scores ? Number(score) / 100 : NaN,
+        text: text.trim(),
+      }
+    })
 
     //Results
     return {sections, color, type, personality, traits}

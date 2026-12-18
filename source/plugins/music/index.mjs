@@ -126,14 +126,17 @@ export default async function({login, imports, data, q, account}, {enabled = fal
             //Parse tracklist
             await frame.waitForSelector("ol")
             tracks = [
-              ...await frame.evaluate(() =>
-                [...document.querySelectorAll("ol li")].map(tr => ({
+              ...await frame.evaluate(() => {
+                //Spotify doesn't provide artworks so we fallback on playlist artwork instead
+                //Older embeds expose it as a "--image-src" background, newer ones as a cover <img>
+                const legacy = document.querySelector("div[style^='--image-src:']")
+                const artwork = (legacy ? window.getComputedStyle(legacy).backgroundImage.match(/^url\("(?<url>https:...+)"\)$/)?.groups?.url : null) ?? document.querySelector("img[alt$=' cover']")?.src ?? null
+                return [...document.querySelectorAll("ol li")].map(tr => ({
                   name: tr.querySelector("h3").innerText,
                   artist: tr.querySelector("h4").innerText,
-                  //Spotify doesn't provide artworks so we fallback on playlist artwork instead
-                  artwork: window.getComputedStyle(document.querySelector("div[style^='--image-src:']") ?? null)?.backgroundImage.match(/^url\("(?<url>https:...+)"\)$/)?.groups?.url ?? null,
+                  artwork,
                 }))
-              ),
+              }),
             ]
             break
           }
