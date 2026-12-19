@@ -1,8 +1,7 @@
 ;(async function() {
   //App
-  return new Vue({
+  return Vue.createApp({
     //Initialization
-    el: "main",
     async mounted() {
       //Interpolate config from browser
       try {
@@ -55,15 +54,17 @@
       },
     },
     //Data initialization
-    data: {
-      version: "",
-      user1: "",
-      user2: "",
-      palette: "light",
-      requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
-      hosted: null,
-      modes: [],
-      oauth: false,
+    data() {
+      return {
+        version: "",
+        user1: "",
+        user2: "",
+        palette: "light",
+        requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
+        hosted: null,
+        modes: [],
+        oauth: false,
+      }
     },
     //Computed data
     computed: {
@@ -96,5 +97,5 @@
         window.location.href = `/embed?user=${this.user2}`
       },
     },
-  })
+  }).mount("main")
 })()

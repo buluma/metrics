@@ -103,15 +103,17 @@
                     <div class="name">{{ plugins.descriptions[plugin.name] || plugin.name }}</div>
                   </label>
                   <div class="options">
-                    <label v-for="(input, key) in options(plugin)" v-if="(plugins.enabled[plugin.name])&&(key !== plugin.name)" class="option" :class="{unsupported:!supports(input)}" :title="!supports(input) ? 'This option is not enabled on web instance, use it with GitHub actions !' : ''">
-                      <i>{{ input.text.split("\n")[0] }}</i>
-                      <input type="checkbox" v-if="input.type === 'boolean'" v-model="plugins.options[key]" @change="mock">
-                      <input type="number" v-else-if="input.type === 'number'" v-model="plugins.options[key]" @change="mock" :min="input.min" :max="input.max">
-                      <select v-else-if="input.type === 'select'" v-model="plugins.options[key]" @change="mock">
-                        <option v-for="value in input.values" :value="value">{{ value }}</option>
-                      </select>
-                      <input type="text" v-else v-model="plugins.options[key]" @change="mock" :placeholder="input.placeholder">
-                    </label>
+                    <template v-for="(input, key) in options(plugin)">
+                      <label v-if="(plugins.enabled[plugin.name])&&(key !== plugin.name)" class="option" :class="{unsupported:!supports(input)}" :title="!supports(input) ? 'This option is not enabled on web instance, use it with GitHub actions !' : ''">
+                        <i>{{ input.text.split("\n")[0] }}</i>
+                        <input type="checkbox" v-if="input.type === 'boolean'" v-model="plugins.options[key]" @change="mock">
+                        <input type="number" v-else-if="input.type === 'number'" v-model="plugins.options[key]" @change="mock" :min="input.min" :max="input.max">
+                        <select v-else-if="input.type === 'select'" v-model="plugins.options[key]" @change="mock">
+                          <option v-for="value in input.values" :value="value">{{ value }}</option>
+                        </select>
+                        <input type="text" v-else v-model="plugins.options[key]" @change="mock" :placeholder="input.placeholder">
+                      </label>
+                    </template>
                   </div>
                 </div>
               </details>
@@ -130,8 +132,8 @@
                       <i>{{ plugins.descriptions[`base.${part}`] || `base.${part}` }}</i>
                       <input type="checkbox" v-model="plugins.enabled.base[part]" @change="mock" :disabled="generated.pending">
                     </label>
-                    <template v-for="(input, key) in metadata.base" v-if="key !== 'base'">
-                      <label class="option">
+                    <template v-for="(input, key) in metadata.base">
+                      <label v-if="key !== 'base'" class="option">
                         <i>{{ input.text.split("\n")[0] }}</i>
                         <input type="checkbox" v-if="input.type === 'boolean'" v-model="plugins.options[key]" @change="mock">
                         <input type="number" v-else-if="input.type === 'number'" v-model="plugins.options[key]" @change="mock" :min="input.min" :max="input.max">
@@ -228,7 +230,6 @@
     <script src="/.js/ejs.min.js"></script>
     <script src="/.js/faker.min.js?v=7.x" type="module"></script>
     <script src="/.js/vue.min.js"></script>
-    <script src="/.js/vue.prism.min.js"></script>
     <script src="/.js/clipboard.min.js"></script>
     <script src="/.js/embed/app.placeholder.js?v=3.34"></script>
     <script src="/.js/embed/app.js?v=3.34"></script>
