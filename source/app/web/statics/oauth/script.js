@@ -1,8 +1,7 @@
 ;(async function() {
   //App
-  return new Vue({
+  return Vue.createApp({
     //Initialization
-    el: "main",
     async mounted() {
       //Palette
       try {
@@ -69,30 +68,32 @@
       },
     },
     //Data initialization
-    data: {
-      version: "",
-      hosted: null,
-      requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
-      palette: "light",
-      oauth: false,
-      scopes: [],
-      extras: [],
-      session: null,
-      supported: (() => {
-        try {
-          const storage = window.localStorage
-          const test = "__storage_test__"
-          storage.setItem(test, test)
-          if (storage.getItem(test) !== test)
-            throw new Error("localStorage value mismatch")
-          storage.removeItem(test)
-          return true
-        }
-        catch (error) {
-          console.error(error)
-          return false
-        }
-      })(),
+    data() {
+      return {
+        version: "",
+        hosted: null,
+        requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
+        palette: "light",
+        oauth: false,
+        scopes: [],
+        extras: [],
+        session: null,
+        supported: (() => {
+          try {
+            const storage = window.localStorage
+            const test = "__storage_test__"
+            storage.setItem(test, test)
+            if (storage.getItem(test) !== test)
+              throw new Error("localStorage value mismatch")
+            storage.removeItem(test)
+            return true
+          }
+          catch (error) {
+            console.error(error)
+            return false
+          }
+        })(),
+      }
     },
-  })
+  }).mount("main")
 })()

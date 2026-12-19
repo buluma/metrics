@@ -1,8 +1,7 @@
 ;(async function() {
   //App
-  return new Vue({
+  return Vue.createApp({
     //Initialization
-    el: "main",
     async mounted() {
       //Palette
       try {
@@ -257,22 +256,24 @@
       },
     },
     //Data initialization
-    data: {
-      version: "",
-      hosted: null,
-      user: "",
-      embed: false,
-      localstorage: false,
-      searchable: false,
-      requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
-      palette: "light",
-      metrics: null,
-      pending: false,
-      oauth: false,
-      error: null,
-      config: {},
-      progress: 0,
-      loaded: [],
+    data() {
+      return {
+        version: "",
+        hosted: null,
+        user: "",
+        embed: false,
+        localstorage: false,
+        searchable: false,
+        requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
+        palette: "light",
+        metrics: null,
+        pending: false,
+        oauth: false,
+        error: null,
+        config: {},
+        progress: 0,
+        loaded: [],
+      }
     },
-  })
+  }).mount("main")
 })()
