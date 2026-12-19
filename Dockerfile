@@ -26,6 +26,11 @@ RUN apt-get update \
   # Clean apt/lists
   && rm -rf /var/lib/apt/lists/*
 
+# Skip puppeteer's browser download (here and in projects installed at runtime, e.g. by the licenses plugin setup)
+# The system Chrome is used instead, through PUPPETEER_BROWSER_PATH
+# PUPPETEER_SKIP_CHROMIUM_DOWNLOAD below is the legacy name, ignored by recent puppeteer versions
+ENV PUPPETEER_SKIP_DOWNLOAD=true
+
 # Install node modules (cached until package files change)
 COPY package.json package-lock.json /metrics/
 RUN npm ci
