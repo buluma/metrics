@@ -84,5 +84,13 @@
     "libxmljs2": "^0.32.0",
     "rss": "^1.2.2",
     "yargs-parser": "^21.1.1"
+  },
+  "overrides": {
+    "@actions/core": {
+      "@actions/http-client": "^3.0.2"
+    },
+    "@mapbox/node-pre-gyp": "^2.0.3",
+    "@simple-git/argv-parser": "^2.0.1",
+    "basic-ftp": "^6.2.6"
   }
 }
