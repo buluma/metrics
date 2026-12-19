@@ -3,10 +3,17 @@
   const {data: metadata} = await axios.get("/.plugins.metadata")
   delete metadata.core.web.output
   delete metadata.core.web.twemojis
+  //Syntax highlighted code block (vue-prism-component's Vue 3 release ignores the code prop and is not reactive)
+  const PrismCode = {
+    props: {code: {type: String, default: ""}, language: {type: String, default: "markup"}},
+    render() {
+      const className = `language-${this.language}`
+      return Vue.h("pre", {class: className}, [Vue.h("code", {class: className, innerHTML: Prism.highlight(this.code, Prism.languages[this.language])})])
+    },
+  }
   //App
-  return new Vue({
+  return Vue.createApp({
     //Initialization
-    el: "main",
     async mounted() {
       //Interpolate config from browser
       try {
@@ -78,7 +85,7 @@
         }
       }, 100)
     },
-    components: {Prism: PrismComponent},
+    components: {Prism: PrismCode},
     //Watchers
     watch: {
       tab: {
@@ -101,76 +108,78 @@
       },
     },
     //Data initialization
-    data: {
-      version: "",
-      user: new URLSearchParams(location.search).get("user") || "",
-      tab: "overview",
-      palette: "light",
-      clipboard: null,
-      requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
-      cached: new Map(),
-      config: Object.fromEntries(Object.entries(metadata.core.web).map(([key, {defaulted}]) => [key, defaulted])),
-      metadata: Object.fromEntries(Object.entries(metadata).map(([key, {web}]) => [key, web])),
-      hosted: null,
-      extras: false,
-      oauth: false,
-      docs: {
-        overview: {
-          link: "https://github.com/lowlighter/metrics#-documentation",
-          name: "Complete documentation",
+    data() {
+      return {
+        version: "",
+        user: new URLSearchParams(location.search).get("user") || "",
+        tab: "overview",
+        palette: "light",
+        clipboard: null,
+        requests: {rest: {limit: 0, used: 0, remaining: 0, reset: NaN}, graphql: {limit: 0, used: 0, remaining: 0, reset: NaN}, search: {limit: 0, used: 0, remaining: 0, reset: NaN}},
+        cached: new Map(),
+        config: Object.fromEntries(Object.entries(metadata.core.web).map(([key, {defaulted}]) => [key, defaulted])),
+        metadata: Object.fromEntries(Object.entries(metadata).map(([key, {web}]) => [key, web])),
+        hosted: null,
+        extras: false,
+        oauth: false,
+        docs: {
+          overview: {
+            link: "https://github.com/lowlighter/metrics#-documentation",
+            name: "Complete documentation",
+          },
+          markdown: {
+            link: "https://github.com/lowlighter/metrics/blob/master/.github/readme/partials/documentation/setup/shared.md",
+            name: "Setup using the shared instance",
+          },
+          action: {
+            link: "https://github.com/lowlighter/metrics/blob/master/.github/readme/partials/documentation/setup/action.md",
+            name: "Setup using GitHub Action on a profile repository",
+          },
         },
-        markdown: {
-          link: "https://github.com/lowlighter/metrics/blob/master/.github/readme/partials/documentation/setup/shared.md",
-          name: "Setup using the shared instance",
+        plugins: {
+          base: {},
+          list: [],
+          categories: [],
+          enabled: {},
+          descriptions: {
+            base: "🗃️ Base content",
+            "base.header": "Header",
+            "base.activity": "Account activity",
+            "base.community": "Community stats",
+            "base.repositories": "Repositories metrics",
+            "base.metadata": "Metadata",
+            ...Object.fromEntries(Object.entries(metadata).map(([key, {name}]) => [key, name])),
+          },
+          options: {
+            descriptions: {...(Object.assign({}, ...Object.entries(metadata).flatMap(([key, {web}]) => web)))},
+            ...(Object.fromEntries(
+              Object.entries(
+                Object.assign({}, ...Object.entries(metadata).flatMap(([key, {web}]) => web)),
+              )
+                .map(([key, {defaulted}]) => [key, defaulted]),
+            )),
+          },
         },
-        action: {
-          link: "https://github.com/lowlighter/metrics/blob/master/.github/readme/partials/documentation/setup/action.md",
-          name: "Setup using GitHub Action on a profile repository",
+        templates: {
+          list: [],
+          selected: "classic",
+          placeholder: {
+            timeout: null,
+            image: "",
+          },
+          descriptions: {
+            classic: "Classic template",
+            terminal: "Terminal template",
+            markdown: "(hidden)",
+            repository: "(hidden)",
+          },
         },
-      },
-      plugins: {
-        base: {},
-        list: [],
-        categories: [],
-        enabled: {},
-        descriptions: {
-          base: "🗃️ Base content",
-          "base.header": "Header",
-          "base.activity": "Account activity",
-          "base.community": "Community stats",
-          "base.repositories": "Repositories metrics",
-          "base.metadata": "Metadata",
-          ...Object.fromEntries(Object.entries(metadata).map(([key, {name}]) => [key, name])),
+        generated: {
+          pending: false,
+          content: "",
+          error: false,
         },
-        options: {
-          descriptions: {...(Object.assign({}, ...Object.entries(metadata).flatMap(([key, {web}]) => web)))},
-          ...(Object.fromEntries(
-            Object.entries(
-              Object.assign({}, ...Object.entries(metadata).flatMap(([key, {web}]) => web)),
-            )
-              .map(([key, {defaulted}]) => [key, defaulted]),
-          )),
-        },
-      },
-      templates: {
-        list: [],
-        selected: "classic",
-        placeholder: {
-          timeout: null,
-          image: "",
-        },
-        descriptions: {
-          classic: "Classic template",
-          terminal: "Terminal template",
-          markdown: "(hidden)",
-          repository: "(hidden)",
-        },
-      },
-      generated: {
-        pending: false,
-        content: "",
-        error: false,
-      },
+      }
     },
     //Computed data
     computed: {
@@ -292,14 +301,10 @@
     },
     //Methods
     methods: {
-      //Refresh computed properties
+      //Refresh computed properties (Vue 3 tracks newly added option keys, so re-rendering is enough)
       async refresh() {
-        const keys = {action: ["scopes", "action"], markdown: ["url", "embed"]}[this.tab]
-        if (keys) {
-          for (const key of keys)
-            this._computedWatchers[key]?.run()
+        if (["action", "markdown"].includes(this.tab))
           this.$forceUpdate()
-        }
       },
       //Load and render placeholder image
       async mock({timeout = 600} = {}) {
@@ -360,5 +365,5 @@
         return required.filter(permission => !this.extras.includes(permission)).length === 0
       },
     },
-  })
+  }).mount("main")
 })()
