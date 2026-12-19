@@ -1,5 +1,5 @@
 # Base image
-FROM node:20-bookworm-slim
+FROM node:22-bookworm-slim
 
 WORKDIR /metrics
 
@@ -21,6 +21,8 @@ RUN apt-get update \
   && gem install licensed \
   # Install python for node-gyp
   && apt-get install -y python3 \
+  # Install cairo/pango headers so canvas (used by gifencoder) can build from source, as it has no prebuilt binary for this Node version
+  && apt-get install -y libcairo2-dev libpango1.0-dev libjpeg-dev libgif-dev librsvg2-dev \
   # Clean apt/lists
   && rm -rf /var/lib/apt/lists/*
 
