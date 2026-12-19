@@ -42,14 +42,25 @@ jobs:
           npm install -g dprint
           mkdir -v -p /home/runner/.cache/dprint/cache
           npx dprint fmt --config .github/config/dprint.json --excludes ".github/scripts/quickstart/**/*" -- "**/*.{js,mjs}"
+      - name: Compute image tag
+        id: image
+        env:
+          GIT_REF: ${{ github.head_ref || 'master' }}
+        run: echo "tag=lowlighter/metrics:$(echo $GIT_REF | sed 's/[^a-z]/-/g')" >> "$GITHUB_OUTPUT"
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v4.4.1
+      # Layers are cached in the GitHub Actions cache so unchanged system dependencies are not rebuilt on each run
       - name: Build lowlighter/metrics:${{ github.head_ref || 'master' }}
-        env:
-          GIT_REF: ${{ github.head_ref || 'master' }}
-        run: docker build -t lowlighter/metrics:$(echo $GIT_REF | sed 's/[^a-z]/-/g') .
+        uses: docker/build-push-action@v7.4.0
+        with:
+          # Build from the working tree (formatted by dprint above) rather than a fresh git checkout
+          context: .
+          load: true
+          tags: ${{ steps.image.outputs.tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
       - name: Run tests
-        env:
-          GIT_REF: ${{ github.head_ref || 'master' }}
-        run: docker run --rm --entrypoint="" lowlighter/metrics:$(echo $GIT_REF | sed 's/[^a-z]/-/g') npm run test-metrics
+        run: docker run --rm --entrypoint="" ${{ steps.image.outputs.tag }} npm run test-metrics
 
   # Run CodeQL on branch
   analyze:
