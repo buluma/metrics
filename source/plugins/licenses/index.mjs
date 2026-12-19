@@ -35,10 +35,18 @@ export default async function({login, q, imports, data, graphql, queries, accoun
       console.debug(`metrics/compute/${login}/plugins > licenses > cloning temp git repository ${repository.url} to ${path}`)
       const git = imports.git(path)
       await git.clone(repository.url, path)
+      //Time limits for setup and licensed, so that a stalled process fails instead of hanging the whole run
+      //"timeout" stops the whole process tree, while the exec timeout is a fallback that only stops the shell
+      const timeout = await imports.which("timeout")
+      const limited = (command, seconds) => ({
+        command: timeout ? `timeout --verbose -k 30 ${seconds} sh -c '${command.replaceAll("'", "'\\''")}'` : command,
+        options: {cwd: path, timeout: (seconds + 60) * 1000},
+      })
       //Run setup
       if (setup) {
         console.debug(`metrics/compute/${login}/plugins > licenses > running setup [${setup}]`)
-        await imports.run(setup, {cwd: path}, {prefixed: false})
+        const {command, options} = limited(setup, 900)
+        await imports.run(command, options, {prefixed: false})
       }
       //Create configuration file if needed
       if (!(await imports.fs.stat(imports.paths.join(path, ".licensed.yml")).then(() => 1).catch(() => 0))) {
@@ -56,7 +64,8 @@ export default async function({login, q, imports, data, graphql, queries, accoun
 
       //Spawn licensed process
       console.debug(`metrics/compute/${login}/plugins > licenses > running licensed`)
-      JSON.parse(await imports.run("licensed list --format=json --licenses", {cwd: path})).apps
+      const {command, options} = limited("licensed list --format=json --licenses", 600)
+      JSON.parse(await imports.run(command, options)).apps
         .map(({sources}) =>
           sources?.flatMap(source =>
             source.dependencies?.map(({dependency, license}) => {
