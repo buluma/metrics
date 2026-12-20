@@ -96,6 +96,7 @@
     },
     "@mapbox/node-pre-gyp": "^2.0.3",
     "basic-ftp": "^6.2.6",
+    "css-what": "^8.1.0",
     "libxmljs2": {
       "node-gyp": "^13.2.0"
     }
