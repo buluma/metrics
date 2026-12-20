@@ -191,3 +191,39 @@ describe("Browser cleanup", () =>
     ])
     expect(JSON.parse(`${stdout}`.trim().split("\n").pop())).toEqual({launched: 1, closed: 1})
   }))
+
+describe("Languages analyzer", () =>
+  test.each([
+    ["without a token outside GitHub Actions", {}, "https://github.com/"],
+    ["without a token when the token input is empty", {GITHUB_ACTIONS: "true", INPUT_TOKEN: ""}, "https://github.com/"],
+    ["with the token input in GitHub Actions", {GITHUB_ACTIONS: "true", INPUT_TOKEN: "MOCKED_TOKEN"}, "https://MOCKED_TOKEN@github.com/"],
+  ])("clones %s", (_, env, prefix) => {
+    //Local repository served in place of github.com, only for the expected clone url prefix
+    const root = fs.mkdtempSync(path.join(require("os").tmpdir(), "metrics-analyzer-"))
+    try {
+      const git = (...args) => processes.execFileSync("git", args, {cwd: root, env: {...process.env, HOME: root}, stdio: "ignore"})
+      fs.writeFileSync(path.join(root, ".gitconfig"), `[url "file://${root}/remote/"]\n\tinsteadOf = ${prefix}\n[user]\n\tname = test\n\temail = test@example.com\n`)
+      git("init", "-q", "work")
+      fs.writeFileSync(path.join(root, "work", "file.txt"), "content")
+      git("-C", "work", "add", ".")
+      git("-C", "work", "commit", "-q", "-m", "initial")
+      git("clone", "-q", "--bare", "work", "remote/owner/repo")
+      const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => !["GITHUB_ACTIONS", "INPUT_TOKEN"].includes(key)))
+      const {stdout} = processes.spawnSync("node", [
+        "--input-type",
+        "module",
+        "--eval",
+        [
+          'import {Analyzer} from "./source/plugins/languages/analyzer/analyzer.mjs"',
+          'const analyzer = new Analyzer("user", {shell: {}, uid: "test"})',
+          'const cloned = await analyzer.clone("owner/repo")',
+          'await analyzer.clean(analyzer.parse("owner/repo").path)',
+          "console.log(JSON.stringify({cloned}))",
+        ].join(";"),
+      ], {env: {...base, ...env, HOME: root, GIT_TERMINAL_PROMPT: "0"}})
+      expect(JSON.parse(`${stdout}`.trim().split("\n").pop())).toEqual({cloned: true})
+    }
+    finally {
+      fs.rmSync(root, {recursive: true, force: true})
+    }
+  }))
