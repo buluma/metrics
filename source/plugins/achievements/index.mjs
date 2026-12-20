@@ -77,6 +77,7 @@ async function total({imports, graphql, queries}) {
     total.promise = new Promise(async (solve, reject) => {
       for (const method of ["graphql", "browser"]) {
         console.debug(`metrics/compute/plugins > achievements > setup using ${method}`)
+        let browser = null
         try {
           //Setup using GraphQL
           if (method === "graphql") {
@@ -87,7 +88,7 @@ async function total({imports, graphql, queries}) {
           if (method === "browser") {
             //Setup browser
             console.debug("metrics/compute/plugins > achievements > filling total from github.com/search")
-            const browser = await imports.puppeteer.launch()
+            browser = await imports.puppeteer.launch()
             console.debug(`metrics/compute/plugins > achievements > started ${await browser.version()}`)
             //Extracting total from github.com/search
             for (let i = 0; (i < 4) && ((!total.users) || (!total.repositories)); i++) {
@@ -114,6 +115,10 @@ async function total({imports, graphql, queries}) {
         catch (error) {
           console.debug(`metrics/compute/plugins > achievements > setup error > ${error}`)
           continue
+        }
+        finally {
+          //Close browser, even when setup fails
+          await browser?.close()
         }
       }
       if ((!total.users) || (!total.repositories))
