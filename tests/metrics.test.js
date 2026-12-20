@@ -169,6 +169,29 @@ describe("Utilities", () =>
     expect(result).toBe("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mOcOnfpfwAGfgLYttYINwAAAABJRU5ErkJggg==")
   }))
 
+describe("Browser cleanup", () =>
+  test.each([
+    ["16personalities", "./source/plugins/community/16personalities/index.mjs", {q: {"16personalities": true}, inputs: {url: "https://example.com", sections: [], scores: false}}],
+    ["achievements", "./source/plugins/achievements/index.mjs", {q: {achievements: true}, inputs: {}}],
+  ])("%s closes its browser when scraping fails", (name, plugin, {q, inputs}) => {
+    const {stdout} = processes.spawnSync("node", [
+      "--input-type",
+      "module",
+      "--eval",
+      [
+        `import plugin from ${JSON.stringify(plugin)}`,
+        "let [launched, closed] = [0, 0]",
+        'const page = {goto: async () => null, waitForSelector: async () => { throw new Error("scraping failed") }, evaluate: async () => { throw new Error("scraping failed") }, close: async () => null}',
+        'const browser = {version: async () => "fake", newPage: async () => page, close: async () => closed++}',
+        `const imports = {metadata: {plugins: {${JSON.stringify(name)}: {enabled: () => true, inputs: () => (${JSON.stringify(inputs)})}}}, puppeteer: {launch: async () => (launched++, browser), events: []}, format: {error: error => error}, wait: async () => null}`,
+        'const graphql = async () => { throw new Error("graphql unavailable") }',
+        `try { await plugin({login: "user", q: ${JSON.stringify(q)}, imports, data: {}, graphql, queries: {achievements: {total: () => ""}}, account: "user"}, {enabled: true}) } catch {}`,
+        "console.log(JSON.stringify({launched, closed}))",
+      ].join(";"),
+    ])
+    expect(JSON.parse(`${stdout}`.trim().split("\n").pop())).toEqual({launched: 1, closed: 1})
+  }))
+
 describe("Languages analyzer", () =>
   test.each([
     ["without a token outside GitHub Actions", {}, "https://github.com/"],
